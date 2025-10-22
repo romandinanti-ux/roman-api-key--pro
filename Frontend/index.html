@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Roman API Key Pro – Dashboard User</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100">
+  <div class="min-h-screen flex flex-col items-center p-6">
+
+    <h1 class="text-3xl font-bold text-blue-700 mb-6">Roman API Key Pro</h1>
+
+    <!-- LOGIN / REGISTER -->
+    <div id="authBox" class="bg-white p-6 rounded-2xl shadow-lg w-96 mb-8">
+      <h2 class="text-lg font-semibold mb-4">🔐 Login / Register</h2>
+      <input id="email" placeholder="Email" class="border p-2 w-full mb-2 rounded">
+      <input id="password" type="password" placeholder="Password" class="border p-2 w-full mb-2 rounded">
+      <div class="flex gap-2">
+        <button id="loginBtn" class="bg-blue-600 text-white px-3 py-2 rounded w-1/2">Login</button>
+        <button id="registerBtn" class="bg-green-600 text-white px-3 py-2 rounded w-1/2">Register</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="hidden w-full max-w-5xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-semibold text-green-700">🎟️ Dashboard Anda</h2>
+        <button id="logoutBtn" class="text-red-600 font-semibold">Logout</button>
+      </div>
+
+      <!-- Pembelian Key -->
+      <div class="bg-white p-4 rounded-lg shadow mb-6">
+        <h3 class="text-xl font-semibold mb-3">💳 Beli API Key</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <select id="plan" class="border p-2 rounded">
+            <option value="basic">Basic – Rp50.000</option>
+            <option value="pro">Pro – Rp150.000</option>
+            <option value="enterprise">Enterprise – Rp500.000</option>
+          </select>
+
+          <input id="proofFile" type="file" accept="image/*" class="border p-2 rounded bg-gray-50">
+          <button id="uploadBtn" class="bg-blue-600 text-white px-4 py-2 rounded">Upload Bukti & Kirim</button>
+        </div>
+        <p class="text-sm text-gray-600 mt-2">
+          Transfer ke: <b>BCA 5410254541 a.n. MAHRUF NA ROMAN</b> atau QRIS yang tertera di halaman pembayaran.
+        </p>
+      </div>
+
+      <!-- API Key Aktif -->
+      <div class="bg-white p-4 rounded-lg shadow mb-6">
+        <h3 class="text-xl font-semibold mb-3">🔑 API Key Aktif</h3>
+        <ul id="keyList" class="list-disc pl-5 text-gray-700"></ul>
+      </div>
+
+      <!-- Chart Pemakaian -->
+      <div class="bg-white p-4 rounded-lg shadow">
+        <h3 class="text-xl font-semibold mb-3">📊 Statistik Pemakaian Harian</h3>
+        <canvas id="usageChart" class="w-full h-64"></canvas>
+      </div>
+
+      <!-- Realtime Notifications -->
+      <div id="notifications" class="mt-6 w-full"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://localhost:4000/api";
+    const socket = io("http://localhost:4000");
+    const authBox = document.getElementById('authBox');
+    const dashboard = document.getElementById('dashboard');
+    const keyList = document.getElementById('keyList');
+    const notifications = document.getElementById('notifications');
+    const chartCtx = document.getElementById('usageChart').getContext('2d');
+
+    let token = localStorage.getItem('userToken');
+    let usageChart;
+
+    if (token) showDashboard();
+
+    document.getElementById('registerBtn').addEventListener('click', async () => {
+      const email = emailInput.value = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch(`${API}/user/register`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      alert(data.message);
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch(`${API}/user/login`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if (data.token) {
+        localStorage.setItem('userToken', data.token);
+        token = data.token;
+        showDashboard();
+      } else alert(data.message || "Login gagal");
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('userToken');
+      dashboard.classList.add('hidden');
+      authBox.classList.remove('hidden');
+    });
+
+    // Upload bukti pembayaran
+    document.getElementById('uploadBtn').addEventListener('click', async () => {
+      const plan = document.getElementById('plan').value;
+      const fileInput = document.getElementById('proofFile');
+      if (!fileInput.files.length) return alert("Upload bukti transfer terlebih dahulu!");
+
+      const formData = new FormData();
+      formData.append('proof', fileInput.files[0]);
+      formData.append('plan', plan);
+
+      const res = await fetch(`${API}/payment/upload`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        body: formData
+      });
+
+      const data = await res.json();
+      alert(data.message);
+    });
+
+    // ==== FUNCTIONS ====
+    async function showDashboard() {
+      authBox.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      loadKeys();
+      initChart();
+    }
+
+    async function loadKeys() {
+      const res = await fetch(`${API}/user/keys`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const keys = await res.json();
+      keyList.innerHTML = '';
+      keys.forEach(k => keyList.innerHTML += `<li><b>${k.key}</b> – ${k.status}</li>`);
+    }
+
+    async function initChart() {
+      const res = await fetch(`${API}/stats/user`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const stats = await res.json();
+      usageChart = new Chart(chartCtx, {
+        type: 'line',
+        data: {
+          labels: stats.labels,
+          datasets: [{
+            label: 'Requests per Hari',
+            data: stats.values,
+            borderColor: 'rgba(37, 99, 235, 0.9)',
+            fill: true,
+            backgroundColor: 'rgba(37, 99, 235, 0.2)'
+          }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // ==== SOCKET.IO EVENTS ====
+    socket.on('payment_verified', data => {
+      const note = document.createElement('div');
+      note.className = 'bg-green-100 text-green-800 p-3 rounded shadow mt-2';
+      note.innerText = `✅ Pembayaran Anda diverifikasi! API Key: ${data.key}`;
+      notifications.prepend(note);
+      loadKeys();
+    });
+
+    socket.on('alert_overlimit', data => {
+      const note = document.createElement('div');
+      note.className = 'bg-red-100 text-red-800 p-3 rounded shadow mt-2';
+      note.innerText = `⚠️ Batas pemakaian Anda telah terlampaui (${data.count} request)!`;
+      notifications.prepend(note);
+    });
+
+    socket.on('usage_update', data => {
+      if (usageChart) {
+        usageChart.data.labels = data.labels;
+        usageChart.data.datasets[0].data = data.values;
+        usageChart.update();
+      }
+    });
+  </script>
+</body>
+</html>

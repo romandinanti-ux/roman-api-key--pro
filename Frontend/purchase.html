@@ -1,0 +1,80 @@
+<!-- ====== purchase.html ====== -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Buy API Key</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-6 bg-gray-100">
+  <h1 class="text-2xl font-bold mb-4">Purchase API Key</h1>
+
+  <div class="card p-4 bg-white rounded-2xl shadow-md">
+    <label class="block mb-2 font-semibold">Payment Gateway</label>
+    <select id="gateway" class="border p-2 rounded mb-4 w-full">
+      <option value="stripe">Stripe</option>
+      <option value="midtrans">Midtrans</option>
+    </select>
+
+    <label class="block mb-2 font-semibold">Select Plan</label>
+    <select id="plan" class="border p-2 rounded mb-4 w-full">
+      <option value="basic">Basic - $10/month</option>
+      <option value="pro">Pro - $25/month</option>
+      <option value="enterprise">Enterprise - $60/month</option>
+    </select>
+
+    <button id="buyBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+      Buy Now
+    </button>
+  </div>
+
+  <script>
+  const API = "http://localhost:4000/api";
+  document.getElementById('buyBtn').addEventListener('click', async () => {
+    const gateway = document.getElementById('gateway').value;
+    const plan = document.getElementById('plan').value;
+    const token = localStorage.getItem('userToken'); // didapat setelah user login
+
+    if (!token) {
+      alert("Please login first to buy an API key!");
+      return;
+    }
+
+    if (gateway === 'stripe') {
+      const res = await fetch(`${API}/stripe/create-checkout-session`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json', 
+          'Authorization': 'Bearer ' + token 
+        },
+        body: JSON.stringify({ plan })
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+      else alert('Failed to create Stripe session');
+    } else if (gateway === 'midtrans') {
+      const res = await fetch(`${API}/midtrans/create-transaction`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token 
+        },
+        body: JSON.stringify({ 
+          plan,
+          customer: { 
+            firstName: 'User', 
+            email: 'user@example.com'
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+      } else {
+        alert('Failed to create Midtrans transaction');
+      }
+    }
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel – Roman API Key Pro</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100">
+  <div class="min-h-screen flex flex-col items-center p-6">
+    <h1 class="text-3xl font-bold mb-6 text-blue-700">Admin Panel – Roman API Key Pro</h1>
+
+    <!-- LOGIN ADMIN -->
+    <div id="loginBox" class="bg-white p-6 rounded-2xl shadow-lg w-96 mb-8">
+      <h2 class="text-lg font-semibold mb-4">🔐 Login Admin</h2>
+      <input id="username" placeholder="Username" class="border p-2 w-full mb-2 rounded">
+      <input id="password" type="password" placeholder="Password" class="border p-2 w-full mb-2 rounded">
+      <button id="loginBtn" class="bg-blue-600 text-white px-4 py-2 rounded w-full">Login</button>
+    </div>
+
+    <!-- DASHBOARD ADMIN -->
+    <div id="dashboard" class="hidden w-full max-w-5xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-semibold text-green-700">💰 Daftar Pembayaran Pending</h2>
+        <button id="logoutBtn" class="text-red-600 font-semibold">Logout</button>
+      </div>
+
+      <table class="w-full border-collapse bg-white rounded-lg shadow overflow-hidden">
+        <thead class="bg-blue-600 text-white">
+          <tr>
+            <th class="p-2">ID</th>
+            <th class="p-2">Email</th>
+            <th class="p-2">Paket</th>
+            <th class="p-2">Bukti Transfer</th>
+            <th class="p-2">Status</th>
+            <th class="p-2">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="paymentTable"></tbody>
+      </table>
+
+      <h2 class="text-2xl font-semibold text-blue-700 mt-10 mb-2">📊 Statistik Pemakaian Realtime</h2>
+      <canvas id="usageChart" class="bg-white rounded-lg p-3 shadow w-full h-64"></canvas>
+
+      <div id="alerts" class="mt-6"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://localhost:4000/api";
+    const socket = io("http://localhost:4000");
+
+    const loginBox = document.getElementById('loginBox');
+    const dashboard = document.getElementById('dashboard');
+    const paymentTable = document.getElementById('paymentTable');
+    const alertsDiv = document.getElementById('alerts');
+    const chartCtx = document.getElementById('usageChart').getContext('2d');
+
+    let usageChart;
+    let adminToken = localStorage.getItem('adminToken');
+
+    // ===== LOGIN ADMIN =====
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch(`${API}/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.token) {
+        localStorage.setItem('adminToken', data.token);
+        adminToken = data.token;
+        loginBox.classList.add('hidden');
+        dashboard.classList.remove('hidden');
+        loadPayments();
+        initChart();
+      } else alert('Login gagal!');
+    });
+
+    // ===== LOGOUT =====
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('adminToken');
+      dashboard.classList.add('hidden');
+      loginBox.classList.remove('hidden');
+    });
+
+    // ===== LOAD PAYMENTS =====
+    async function loadPayments() {
+      const res = await fetch(`${API}/admin/payments`);
+      const payments = await res.json();
+      renderPayments(payments);
+    }
+
+    function renderPayments(payments) {
+      paymentTable.innerHTML = '';
+      payments.filter(p => p.status === 'pending').forEach(p => {
+        paymentTable.innerHTML += `
+          <tr class="border-b hover:bg-gray-50">
+            <td class="p-2">${p.id}</td>
+            <td class="p-2">${p.email}</td>
+            <td class="p-2">${p.plan}</td>
+            <td class="p-2">
+              ${p.proof ? `<a href="http://localhost:4000/${p.proof}" target="_blank" class="text-blue-600 underline">Lihat Bukti</a>` : 'Tidak ada'}
+            </td>
+            <td class="p-2 text-yellow-600 font-semibold">${p.status}</td>
+            <td class="p-2">
+              <button onclick="verify(${p.id})" class="bg-green-600 text-white px-3 py-1 rounded">Verifikasi</button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    // ===== VERIFIKASI PEMBAYARAN =====
+    async function verify(id) {
+      const res = await fetch(`${API}/admin/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadPayments();
+    }
+
+    // ===== SOCKET.IO EVENTS =====
+    socket.on('new_payment', data => {
+      const notif = document.createElement('div');
+      notif.className = "bg-yellow-100 text-yellow-800 p-2 rounded mt-3 shadow";
+      notif.innerText = `🔔 Pembayaran baru dari ${data.email} (${data.plan})`;
+      alertsDiv.prepend(notif);
+      loadPayments();
+    });
+
+    socket.on('payment_verified', data => {
+      const notif = document.createElement('div');
+      notif.className = "bg-green-100 text-green-800 p-2 rounded mt-3 shadow";
+      notif.innerText = `✅ Key baru untuk ${data.email}: ${data.key}`;
+      alertsDiv.prepend(notif);
+    });
+
+    socket.on('alert_overlimit', data => {
+      const notif = document.createElement('div');
+      notif.className = "bg-red-100 text-red-800 p-2 rounded mt-3 shadow";
+      notif.innerText = `⚠️ ${data.email} melebihi batas (${data.count} request)`;
+      alertsDiv.prepend(notif);
+    });
+
+    // ===== CHART PEMAKAIAN REALTIME =====
+    async function initChart() {
+      const res = await fetch(`${API}/stats/usage`);
+      const stats = await res.json();
+      usageChart = new Chart(chartCtx, {
+        type: 'bar',
+        data: {
+          labels: stats.labels,
+          datasets: [{
+            label: 'Request per Hari',
+            data: stats.values,
+            backgroundColor: 'rgba(37, 99, 235, 0.7)'
+          }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    socket.on('usage_update', data => {
+      if (usageChart) {
+        usageChart.data.labels = data.labels;
+        usageChart.data.datasets[0].data = data.values;
+        usageChart.update();
+      }
+    });
+  </script>
+</body>
+</html>

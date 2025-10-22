@@ -1,0 +1,81 @@
+{
+  "system": {
+    "name": "Roman API Key Pro",
+    "version": "1.0.0",
+    "status": "online",
+    "uptimeStart": "2025-10-21T08:00:00.000Z",
+    "lastRestart": "2025-10-21T08:00:00.000Z"
+  },
+  "stats": {
+    "totalUsers": 2,
+    "activeKeys": 2,
+    "totalPayments": 2,
+    "totalRevenue": 225000,
+    "totalApiCalls": 105,
+    "successfulCalls": 99,
+    "failedCalls": 6
+  },
+  "plans": [
+    {
+      "name": "Basic",
+      "price": 75000,
+      "durationDays": 30,
+      "features": [
+        "1000 API calls per day",
+        "Email support",
+        "1 API key active"
+      ]
+    },
+    {
+      "name": "Pro",
+      "price": 150000,
+      "durationDays": 90,
+      "features": [
+        "Unlimited API calls",
+        "Priority support",
+        "Up to 3 API keys active"
+      ]
+    },
+    {
+      "name": "Enterprise",
+      "price": 350000,
+      "durationDays": 180,
+      "features": [
+        "Dedicated endpoint",
+        "24/7 Support",
+        "Unlimited keys"
+      ]
+    }
+  ],
+  "notifications": [
+    {
+      "id": 1,
+      "type": "payment",
+      "message": "Pembayaran user1@example.com telah diverifikasi.",
+      "timestamp": "2025-10-21T15:22:00.000Z"
+    },
+    {
+      "id": 2,
+      "type": "system",
+      "message": "Server restarted successfully.",
+      "timestamp": "2025-10-21T08:01:00.000Z"
+    }
+  ],
+  "recentActivity": [
+    {
+      "email": "user1@example.com",
+      "action": "Generated API key",
+      "timestamp": "2025-10-21T15:30:00.000Z"
+    },
+    {
+      "email": "user2@example.com",
+      "action": "Uploaded payment proof",
+      "timestamp": "2025-10-21T16:10:00.000Z"
+    }
+  ],
+  "maintenance": {
+    "enabled": false,
+    "scheduledAt": null,
+    "message": ""
+  }
+}

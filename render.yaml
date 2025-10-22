@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: roman-api-key-pro-backend
+    env: node
+    region: singapore
+    plan: free
+    buildCommand: "cd Backend && npm install"
+    startCommand: "cd Backend && node index.js"
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+
+  - type: static
+    name: roman-api-key-pro-frontend
+    env: static
+    buildCommand: ""
+    staticPublishPath: Frontend
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Roman API Key Pro</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <h1>Dashboard User</h1>
+  <canvas id="usageChart" width="400" height="200"></canvas>
+  <script>
+  fetch("http://localhost:4000/api/stats")
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById("usageChart"), {
+        type: "bar",
+        data: {
+          labels: Object.keys(data),
+          datasets: [{ label: "Pemakaian API", data: Object.values(data) }]
+        }
+      });
+    });
+  </script>
+</body>
+</html>

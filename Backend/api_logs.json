@@ -1,0 +1,29 @@
+[
+  {
+    "email": "user1@example.com",
+    "apiKey": "roman_api_key_user1_123",
+    "endpoint": "/v1/weather",
+    "method": "GET",
+    "status": 200,
+    "responseTime": 120,
+    "timestamp": "2025-10-21T14:45:00.000Z"
+  },
+  {
+    "email": "user1@example.com",
+    "apiKey": "roman_api_key_user1_123",
+    "endpoint": "/v1/translate",
+    "method": "POST",
+    "status": 200,
+    "responseTime": 210,
+    "timestamp": "2025-10-21T15:10:00.000Z"
+  },
+  {
+    "email": "user2@example.com",
+    "apiKey": "roman_api_key_user2_789",
+    "endpoint": "/v1/news",
+    "method": "GET",
+    "status": 403,
+    "responseTime": 98,
+    "timestamp": "2025-10-21T16:22:00.000Z"
+  }
+]

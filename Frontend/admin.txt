@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>API Key App - Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 p-6">
+  <div class="max-w-5xl mx-auto">
+    <div class="bg-white p-6 rounded shadow mb-6">
+      <h1 class="text-2xl font-bold">Admin — Konfirmasi Pembayaran</h1>
+      <p class="text-sm text-gray-600">Header admin: <code>x-admin-key</code></p>
+    </div>
+
+    <div class="bg-white p-6 rounded shadow">
+      <h2 class="text-lg font-semibold mb-4">Daftar Pembayaran</h2>
+      <div id="paymentsList"></div>
+    </div>
+  </div>
+
+  <script>
+  const API = "http://localhost:4000/api";
+  const ADMIN_KEY = prompt("Masukkan admin key (x-admin-key) untuk akses admin (atau kosong untuk cancelled)");
+
+  async function loadPayments() {
+    const res = await fetch(`${API}/admin/payments`, { headers: { "x-admin-key": ADMIN_KEY }});
+    const data = await res.json();
+    if (!data.ok) return document.getElementById("paymentsList").innerText = "Unauthorized or error";
+
+    const list = data.payments;
+    const container = document.getElementById("paymentsList");
+    container.innerHTML = "";
+    if (!list.length) container.innerText = "Belum ada pembayaran.";
+    list.forEach(p => {
+      const el = document.createElement("div");
+      el.className = "border p-3 mb-3 rounded";
+      el.innerHTML = `
+        <div><strong>${p.id}</strong> — ${p.plan} — ${p.method} — <em>${p.status}</em></div>
+        <div class="text-sm">User: ${p.userId} — ${new Date(p.createdAt).toLocaleString()}</div>
+        <div class="mt-2">Bukti: ${p.file ? `<a href="${p.file}" target="_blank">lihat</a>` : "tidak ada"}</div>
+        <div class="mt-2 space-x-2">
+          <button onclick="approve('${p.id}')" class="bg-green-600 text-white px-3 py-1 rounded">Approve</button>
+          <button onclick="reject('${p.id}')" class="bg-red-600 text-white px-3 py-1 rounded">Reject</button>
+        </div>
+      `;
+      container.appendChild(el);
+    });
+  }
+
+  async function approve(id) {
+    const res = await fetch(`${API}/admin/payments/approve/${id}`, { method: "POST", headers: { "x-admin-key": ADMIN_KEY }});
+    const data = await res.json();
+    alert(data.message || JSON.stringify(data));
+    loadPayments();
+  }
+  async function reject(id) {
+    const res = await fetch(`${API}/admin/payments/reject/${id}`, { method: "POST", headers: { "x-admin-key": ADMIN_KEY }});
+    const data = await res.json();
+    alert(data.message || JSON.stringify(data));
+    loadPayments();
+  }
+
+  loadPayments();
+  </script>
+</body>
+</html>

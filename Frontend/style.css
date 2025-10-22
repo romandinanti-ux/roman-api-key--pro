@@ -1,0 +1,8 @@
+body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #fafafa; color: #333; }
+h1, h2 { color: #444; }
+button { background: #1976d2; color: #fff; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; }
+button:hover { background: #0d47a1; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+td, th { border: 1px solid #ccc; padding: 8px; text-align: left; }
+.notif-list { display: flex; flex-direction: column; gap: 10px; }
+.notif { background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ORDER-001",
+    "email": "user1@example.com",
+    "amount": 150000,
+    "plan": "Pro API Plan",
+    "status": "verified",
+    "method": "BCA Transfer",
+    "proof": "uploads/proof_user1.png",
+    "createdAt": "2025-10-21T14:30:00.000Z",
+    "verifiedAt": "2025-10-21T15:00:00.000Z",
+    "apiKey": "roman_api_key_user1_123"
+  },
+  {
+    "id": "ORDER-002",
+    "email": "user2@example.com",
+    "amount": 75000,
+    "plan": "Basic API Plan",
+    "status": "pending",
+    "method": "QRIS Manual",
+    "proof": "",
+    "createdAt": "2025-10-21T16:10:00.000Z",
+    "verifiedAt": null,
+    "apiKey": null
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "email": "admin@roman.dev",
+    "password": "admin123",
+    "keys": [
+      "roman_admin_key_001"
+    ]
+  },
+  {
+    "email": "user1@example.com",
+    "password": "user123",
+    "keys": []
+  }
+]

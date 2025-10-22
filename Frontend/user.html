@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Roman API Key Pro – Dashboard</title>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="socket.js" defer></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>👋 Selamat datang di Dashboard Roman API Key Pro</h1>
+
+  <section id="notifArea">
+    <h2>🔔 Notifikasi Terbaru</h2>
+    <div id="notifContainer" class="notif-list"></div>
+  </section>
+
+  <section id="testAPI">
+    <h2>🧩 Coba API</h2>
+    <button id="testBtn">Uji API Key</button>
+    <pre id="apiResult"></pre>
+  </section>
+
+  <script>
+    const API = "http://localhost:4000/api";
+
+    // Minta izin notifikasi browser
+    if (Notification.permission !== "granted") {
+      Notification.requestPermission();
+    }
+
+    // Coba API
+    document.getElementById("testBtn").addEventListener("click", async () => {
+      const key = prompt("Masukkan API Key Anda:");
+      const res = await fetch(`${API}/test`, { headers: { "x-api-key": key } });
+      const data = await res.json();
+      document.getElementById("apiResult").textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>
